@@ -1,0 +1,67 @@
+name: build
+
+on:
+  push:
+    branches:
+      - canon
+  pull_request:
+    branches:
+      - canon
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: "build-arm-32bit-static"
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install cross-compile dependencies
+        run: |
+          # 1. Batasi mirror bawaan Ubuntu agar hanya melayani amd64 (mencegah error 404)
+          sudo sed -i 's/Types: deb/Types: deb\nArchitectures: amd64/g' /etc/apt/sources.list.d/ubuntu.sources
+
+          # 2. Tambahkan repo ports.ubuntu.com khusus untuk menangani library armhf
+          sudo bash -c 'cat << EOF >> /etc/apt/sources.list.d/ubuntu.sources
+
+          Types: deb
+          URIs: http://ports.ubuntu.com/ubuntu-ports/
+          Suites: noble noble-updates noble-backports noble-security
+          Components: main restricted universe multiverse
+          Architectures: armhf
+          Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+          EOF'
+
+          # 3. Aktifkan multi-arch armhf dan update package list
+          sudo dpkg --add-architecture armhf
+          sudo apt-get update -qq
+          
+          # 4. Install toolchain compiler dan library target armhf
+          sudo apt-get install -qq clang-tools-12 curl gdb lcov sloccount strace swig uthash-dev python3-dev lzop \
+            gcc-arm-linux-gnueabihf libarchive-dev:armhf libtalloc-dev:armhf[cite: 4]
+
+      - name: Gather analytics
+        run: sloccount --details .[cite: 4]
+
+      - name: Build elf loader, proot, and care for ARM 32-bit
+        run: |
+          make -C src clean[cite: 4]
+          
+          # Eksekusi makefile menggunakan cross-compiler ARM 32-bit secara statis
+          CC=arm-linux-gnueabihf-gcc \
+          CROSS_COMPILE=arm-linux-gnueabihf- \
+          ARCH=arm \
+          LDFLAGS="-static" \
+          make -C src loader.elf build.h proot care[cite: 4]
+
+      - name: Upload Compiled ARM 32-bit Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: proot-arm-32bit
+          path: |
+            src/proot
+            src/care
+            src/loader.elf[cite: 4]
