@@ -39,7 +39,7 @@ jobs:
           sudo dpkg --add-architecture armhf
           sudo apt-get update -qq
           
-          # 4. Install toolchain compiler dan library target armhf (menggunakan clang-tools generik)
+          # 4. Install toolchain compiler dan library target armhf
           sudo apt-get install -qq clang-tools curl gdb lcov sloccount strace swig uthash-dev python3-dev lzop \
             gcc-arm-linux-gnueabihf libarchive-dev:armhf libtalloc-dev:armhf
 
@@ -50,12 +50,12 @@ jobs:
         run: |
           make -C src clean
           
-          # Eksekusi makefile menggunakan cross-compiler ARM 32-bit secara statis
+          # Jalankan perintah make standar tanpa menuliskan target satu per satu di ujungnya
           CC=arm-linux-gnueabihf-gcc \
           CROSS_COMPILE=arm-linux-gnueabihf- \
           ARCH=arm \
           LDFLAGS="-static" \
-          make -C src loader.elf build.h proot care
+          make -C src
 
       - name: Upload Compiled ARM 32-bit Binaries
         uses: actions/upload-artifact@v4
@@ -64,4 +64,4 @@ jobs:
           path: |
             src/proot
             src/care
-            src/loader.elf
+            src/loader*
