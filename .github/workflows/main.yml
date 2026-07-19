@@ -41,21 +41,21 @@ jobs:
           
           # 4. Install toolchain compiler dan library target armhf
           sudo apt-get install -qq clang-tools-12 curl gdb lcov sloccount strace swig uthash-dev python3-dev lzop \
-            gcc-arm-linux-gnueabihf libarchive-dev:armhf libtalloc-dev:armhf[cite: 4]
+            gcc-arm-linux-gnueabihf libarchive-dev:armhf libtalloc-dev:armhf
 
       - name: Gather analytics
-        run: sloccount --details .[cite: 4]
+        run: sloccount --details .
 
       - name: Build elf loader, proot, and care for ARM 32-bit
         run: |
-          make -C src clean[cite: 4]
+          make -C src clean
           
           # Eksekusi makefile menggunakan cross-compiler ARM 32-bit secara statis
           CC=arm-linux-gnueabihf-gcc \
           CROSS_COMPILE=arm-linux-gnueabihf- \
           ARCH=arm \
           LDFLAGS="-static" \
-          make -C src loader.elf build.h proot care[cite: 4]
+          make -C src loader.elf build.h proot care
 
       - name: Upload Compiled ARM 32-bit Binaries
         uses: actions/upload-artifact@v4
@@ -64,4 +64,4 @@ jobs:
           path: |
             src/proot
             src/care
-            src/loader.elf[cite: 4]
+            src/loader.elf
